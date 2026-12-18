@@ -16,7 +16,7 @@ pipeline {
         stage('2. Provision Infrastructure (Terraform)') {
             steps {
                 withCredentials([
-                    aws(credentialsId: 'aws-credentials', region: "${AWS_REGION}"),
+                    usernamePassword(credentialsId: 'aws-user-pass', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY'),
                     string(credentialsId: 'rds-db-password', variable: 'TF_VAR_db_password')
                 ]) {
                     dir('terraform') {
@@ -29,7 +29,9 @@ pipeline {
 
         stage('3. Build & Push Docker Image') {
             steps {
-                withCredentials([aws(credentialsId: 'aws-credentials', region: "${AWS_REGION}")]) {
+                withCredentials([
+                    usernamePassword(credentialsId: 'aws-user-pass', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')
+                ]) {
                     bat '''
                         for /f "tokens=*" %%i in ('aws sts get-caller-identity --query Account --output text') do set AWS_ACCOUNT_ID=%%i
                         set ECR_REPO=%AWS_ACCOUNT_ID%.dkr.ecr.%AWS_REGION%about:sanitized%
@@ -46,7 +48,9 @@ pipeline {
 
         stage('4. Deploy to AWS ECS') {
             steps {
-                withCredentials([aws(credentialsId: 'aws-credentials', region: "${AWS_REGION}")]) {
+                withCredentials([
+                    usernamePassword(credentialsId: 'aws-user-pass', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')
+                ]) {
                     bat '''
                         aws ecs update-service --cluster %PROJECT_NAME%-cluster --service %PROJECT_NAME%-service --force-new-deployment --region %AWS_REGION%
                     '''
