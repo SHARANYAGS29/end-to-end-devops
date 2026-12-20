@@ -34,7 +34,7 @@ pipeline {
                 ]) {
                     bat '''
                         for /f "tokens=*" %%i in ('aws sts get-caller-identity --query Account --output text') do set AWS_ACCOUNT_ID=%%i
-                        set ECR_REPO=%AWS_ACCOUNT_ID%.dkr.ecr.%AWS_REGION%about:sanitized%
+                        set ECR_REPO=%AWS_ACCOUNT_ID%.dkr.ecr.%AWS_REGION%.amazonaws.com/%PROJECT_NAME%
                         aws ecr get-login-password --region %AWS_REGION% | docker login --username AWS --password-stdin %ECR_REPO%
                         docker build -t %PROJECT_NAME%:%BUILD_NUMBER% .
                         docker tag %PROJECT_NAME%:%BUILD_NUMBER% %ECR_REPO%:%BUILD_NUMBER%
